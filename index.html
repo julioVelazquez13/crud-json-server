@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>CRUD Usuarios</title>
+</head>
+<body>
+
+<h1>CRUD Usuarios</h1>
+
+<input type="text" id="nombre" placeholder="Nombre">
+<input type="number" id="edad" placeholder="Edad">
+<button id="btnAgregar">Agregar</button>
+
+<ul id="lista"></ul>
+
+<script>
+
+const url = "http://localhost:3000/usuarios";
+
+// 🔹 GET
+async function obtenerUsuarios() {
+    try {
+        const res = await fetch(url);
+        const data = await res.json();
+
+        const lista = document.getElementById("lista");
+        lista.innerHTML = "";
+
+        data.forEach(user => {
+            const li = document.createElement("li");
+
+            li.innerHTML = `
+                ${user.nombre} (${user.edad})
+                <button class="btnEliminar">Eliminar</button>
+                <button class="btnEditar">Editar</button>
+            `;
+
+            // Botón eliminar
+            li.querySelector(".btnEliminar").addEventListener("click", () => {
+                eliminar(user.id);
+            });
+
+            // Botón editar
+            li.querySelector(".btnEditar").addEventListener("click", () => {
+                editar(user.id, user.nombre, user.edad);
+            });
+
+            lista.appendChild(li);
+        });
+
+    } catch (error) {
+        console.error("Error al obtener usuarios:", error);
+    }
+}
+
+// 🔹 POST
+async function crearUsuario() {
+    const nombre = document.getElementById("nombre").value;
+    const edad = document.getElementById("edad").value;
+
+    if (nombre === "" || edad === "") {
+        alert("Completa todos los campos");
+        return;
+    }
+
+    try {
+        await fetch(url, {
+            method: "POST",
+            body: JSON.stringify({
+                nombre: nombre,
+                edad: Number(edad)
+            }),
+            headers: {
+                "Content-type": "application/json"
+            }
+        });
+
+        document.getElementById("nombre").value = "";
+        document.getElementById("edad").value = "";
+
+        obtenerUsuarios();
+
+    } catch (error) {
+        console.error("Error al crear:", error);
+    }
+}
+
+// 🔹 DELETE
+async function eliminar(id) {
+    try {
+        await fetch(`${url}/${id}`, {
+            method: "DELETE"
+        });
+
+        obtenerUsuarios();
+
+    } catch (error) {
+        console.error("Error al eliminar:", error);
+    }
+}
+
+// 🔹 PUT
+async function editar(id, nombreActual, edadActual) {
+    const nuevoNombre = prompt("Nuevo nombre:", nombreActual);
+    const nuevaEdad = prompt("Nueva edad:", edadActual);
+
+    if (!nuevoNombre || !nuevaEdad) return;
+
+    try {
+        await fetch(`${url}/${id}`, {
+            method: "PUT",
+            body: JSON.stringify({
+                id: id,
+                nombre: nuevoNombre,
+                edad: Number(nuevaEdad)
+            }),
+            headers: {
+                "Content-type": "application/json"
+            }
+        });
+
+        obtenerUsuarios();
+
+    } catch (error) {
+        console.error("Error al editar:", error);
+    }
+}
+
+// Evento botón agregar
+document.getElementById("btnAgregar").addEventListener("click", crearUsuario);
+
+// Inicial
+obtenerUsuarios();
+
+</script>
+
+</body>
+</html>
